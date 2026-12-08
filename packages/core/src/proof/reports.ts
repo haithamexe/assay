@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
  */
 
 export interface TestFailure {
+  /** Against the newest kept run (D68): not seen before, new, or already failing then. */
+  since?: 'first' | 'new' | 'before';
   name: string;
   file?: string;
   line?: number;

@@ -222,6 +222,7 @@ export function tryText(r: TryReport): string {
   if (rows.length) l.push('', ...rows.map(x => `  ${dim(x)}`));
   if (r.pages.length) l.push('', `  ${dim(`pages compared: ${r.pages.map(p => p.path).join(', ')}`)}`);
   for (const c of r.checks) for (const e of (c.after?.errors ?? []).filter(x => !(c.before?.errors ?? []).includes(x)).slice(0, 5)) l.push(`  ${dim(`${c.name}:`)} ${e}`);
+  if (r.previous) l.push(`  ${dim(`last time: ${t.name} ${r.previous.from ?? '?'} → ${r.previous.to}: ${r.previous.verdict}`)}`);
   for (const n of r.notes) l.push(`  ${dim(n)}`);
   return l.join('\n');
 }
@@ -233,12 +234,13 @@ export function attackText(r: AttackReport, all: boolean): string {
   const l: string[] = [`${bold('Attack')}  ${r.url}  ${proven.length ? red(`${proven.length} proven`) : green('nothing proven')}${hints.length ? ` · ${hints.length} to look at` : ''}  ${dim(`${r.requests} requests · ${r.secs} s · ${r.writes ? 'reads and writes' : 'reads only'}`)}`, `  ${dim(`endpoints read from ${r.commit.slice(0, 7)}; the app is whatever is running at that address now`)}`];
   const show = (list: AttackReport['findings'], max: number): void => {
     for (const f of list.slice(0, max)) {
-      l.push('', `  ${sev(f.severity)} ${f.title}${f.where ? `  ${dim(f.where)}` : ''}`, `    ${dim('shown by')} ${f.proof}`, `    ${f.fix}`);
+      l.push('', `  ${sev(f.severity)} ${f.title}${f.where ? `  ${dim(f.where)}` : ''}${f.since === 'new' ? `  ${red('new')}` : f.since === 'before' ? `  ${dim('there last time too')}` : ''}`, `    ${dim('shown by')} ${f.proof}`, `    ${f.fix}`);
     }
     if (list.length > max) l.push('', dim(`  … ${list.length - max} more (--all)`));
   };
   show(proven, all ? 100 : 8);
   if (hints.length) { l.push('', `  ${bold('To look at')} ${dim('(it depends on what was meant)')}`); show(hints, all ? 100 : 4); }
+  if (r.gone?.length) l.push('', `  ${green('✓')} ${r.gone.length} found last time and not now  ${dim(r.gone.slice(0, 3).map(g => g.title).join(' · '))}`);
   if (r.tried.length) l.push('', `  ${dim('tried')}  ${r.tried.join(' · ')}`);
   for (const s of r.skipped) l.push(`  ${dim('not tried')}  ${s}`);
   return l.join('\n');
@@ -252,12 +254,13 @@ export function testText(r: TestReport, all: boolean): string {
   if (r.error) l.push(`  ${yellow(r.error)}`);
   const shown = all ? r.failures : r.failures.slice(0, 8);
   for (const f of shown) {
-    l.push('', `  ${red('✗')} ${f.name}${f.file ? `  ${dim(`${f.file}${f.line ? `:${f.line}` : ''}`)}` : ''}`);
+    l.push('', `  ${red('✗')} ${f.name}${f.file ? `  ${dim(`${f.file}${f.line ? `:${f.line}` : ''}`)}` : ''}${f.since === 'new' ? `  ${red('new')}` : f.since === 'before' ? `  ${dim('failed last time too')}` : ''}`);
     const msg = f.message.split('\n').slice(0, all ? 12 : 3).join('\n    ');
     if (msg && msg !== 'failed') l.push(`    ${msg}`);
     if (f.expected !== undefined || f.actual !== undefined) l.push(`    ${dim('expected')} ${f.expected ?? '?'}   ${dim('actual')} ${f.actual ?? '?'}`);
   }
   if (r.failures.length > shown.length) l.push('', dim(`  … ${r.failures.length - shown.length} more failures (--all)`));
+  if (r.fixed?.length) l.push('', `  ${green('✓')} ${r.fixed.length} test${r.fixed.length === 1 ? '' : 's'} that failed last time pass now  ${dim(r.fixed.slice(0, 3).map(f => f.name).join(' · '))}`);
   if (!r.ok && !r.failures.length && r.outputTail.length) l.push('', dim('  The last lines it printed:'), ...r.outputTail.slice(-12).map(x => `    ${x}`));
   if (r.coverage) {
     const c = r.coverage;

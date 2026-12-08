@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  assayHome, assayPath, branchSpan, describeStep, listGremlinRuns, loadGremlinRun, briefOf, commitInfo, detectCommand, doctor, findBrowser, findingState, git, GitError, isOpen, languageOf, listCases,
-  calibration, loadCase, lookCase, memory, openCase, proveCase, replayEvidence, repoSettings, resolveFinding, resolveRev, reviewBudget, reviewers, setRepoSettings, timeline, verdictOf
+  assayHome, assayPath, branchSpan, describeStep, listGremlinRuns, loadGremlinRun, briefOf, commitInfo, detectCommand, doctor, findBrowser, findingState, git, GitError, isKeptId, isKeptKind, isOpen, languageOf, listCases, listCheckups, listKept,
+  calibration, loadCase, loadCheckup, loadKept, lookCase, memory, openCase, proveCase, redactSecrets, replayEvidence, repoSettings, resolveFinding, resolveRev, reviewBudget, reviewers, setRepoSettings, timeline, verdictOf
 } from '@assay/core';
-import type { Case, FindingState } from '@assay/core';
+import type { Case, Checkup, FindingState, KeptKind } from '@assay/core';
 import type { Jobs } from './jobs.js';
 
 export class HttpError extends Error {
@@ -131,6 +131,109 @@ function calibrationView(ctx: Ctx): Record<string, unknown> {
 
 function branchName(repo: string): string {
   return git(repo, ['symbolic-ref', '--short', '-q', 'HEAD'], { allowFail: true }).trim() || 'detached HEAD';
+}
+
+// ---- the Checkups, Tests, Attack and Try screens (D68): kept runs, read only. Nothing here starts a run.
+
+const LIST_MAX = 30;
+const CHECKUP_ID = /^ck-\d{14}-[0-9a-f]{6}$/;
+/** A kept run of any kind: each branch below reads only the fields its kind has (the three reports have different shapes, so no one type fits). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type KeptRun = any;
+
+/** A run id from a request is only its fixed shape: it never reaches a file name otherwise. A run of another repository is simply not found. */
+function runId(v: unknown, re: RegExp | null, what: string, kind?: KeptKind): string {
+  if (typeof v !== 'string' || !v) throw new HttpError(400, `Which ${what}?`);
+  if (re ? !re.test(v) : !isKeptId(kind as KeptKind, v)) throw new HttpError(400, `That is not the id of a ${what}.`);
+  return v;
+}
+function keptKind(v: unknown): KeptKind {
+  if (!isKeptKind(v)) throw new HttpError(400, 'Which kind of run? test, attack or try.');
+  return v;
+}
+
+/** Free text from a kept run goes through the secrets mask once more on its way out, in case a file holds what an older Assay let through. Ids and hashes are left alone. */
+const FREE_TEXT = new Set(['message', 'expected', 'actual', 'stack', 'outputTail', 'error', 'notes', 'coverageNote', 'proof', 'tried', 'skipped', 'tail', 'errors', 'detail', 'text', 'summary', 'what', 'observed', 'inferred', 'why', 'title', 'fix']);
+function masked<T>(value: T, free = false): T {
+  if (typeof value === 'string') return (free ? redactSecrets(value) : value) as T;
+  if (Array.isArray(value)) return value.map(x => masked(x, free)) as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, masked(v, free || FREE_TEXT.has(k))])) as T;
+  return value;
+}
+
+// What a stored file says goes into a command shown with Copy only when it has the shape of a loopback address, a package name or a version.
+const LOOPBACK = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/;
+const PKG = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
+const VERSION = /^[0-9a-z][0-9a-z.-]{0,40}$/i;
+
+function checkupRow(c: Checkup): Record<string, unknown> {
+  const s = c.summary;
+  return { id: c.id, createdAt: c.createdAt, commit: c.head, tone: s.tone, proven: s.proven, corroborated: s.corroborated, hints: s.hints, findings: c.findings.length, newCount: s.new, goneCount: s.gone, first: !c.previous };
+}
+
+function checkupView(ctx: Ctx, c: Checkup): Record<string, unknown> {
+  const inv = c.inventory;
+  return masked({
+    id: c.id, name: c.name, createdAt: c.createdAt, commit: c.head, branch: c.branch, uncommitted: c.uncommitted, summary: c.summary, previous: c.previous, checks: c.checks,
+    gone: c.gone.slice(0, 50),
+    findings: c.findings.slice(0, 200).map(f => ({
+      id: f.id, key: f.key, since: f.since, check: f.check, lens: f.lens, title: f.title, severity: f.severity, tier: f.tier, file: f.file, line: f.line, risk: f.risk,
+      observed: f.observed, inferred: f.inferred, why: f.why,
+      evidence: f.evidence.map(e => ({ id: e.id, kind: e.kind, source: e.source, what: e.what, file: e.file, line: e.line }))
+    })),
+    inventory: inv && {
+      url: inv.url, frameworks: inv.frameworks, notes: inv.notes, flows: inv.flows,
+      pages: inv.pages.slice(0, 100).map(p => ({ path: p.path, from: p.from, file: p.file, dynamic: p.dynamic === true })), pagesTotal: inv.pages.length,
+      endpoints: inv.endpoints.slice(0, 100).map(e => ({ method: e.method, path: e.path, from: e.from, file: e.file })), endpointsTotal: inv.endpoints.length
+    },
+    command: `assay checkup --repo "${ctx.repo}"`
+  });
+}
+
+/** The commands that start a run of this kind, and the separate yes each needs. The page shows them; only a person's terminal can say yes. */
+function kindCommands(ctx: Ctx, kind: KeptKind, s: ReturnType<typeof repoSettings>): Record<string, unknown> {
+  const r = `--repo "${ctx.repo}"`;
+  const yes = (flag: string): string => `assay allow-run --${flag} ${r}`;
+  if (kind === 'test') {
+    return {
+      commands: [{ label: 'The tests at the latest commit, in a clean copy', command: `assay test ${r}` }],
+      extras: [{ id: 'here', on: s.here === true, label: 'In your own folder, uncommitted work included (--here)', command: yes('here') }],
+      tips: ['Add --coverage to measure how much of the code the tests run.']
+    };
+  }
+  if (kind === 'attack') {
+    return {
+      commands: [{ label: 'Reads only, on an app that is already running', command: `assay attack --url http://localhost:3000 ${r}` }],
+      extras: [{ id: 'writes', on: s.writes === true, label: 'The checks that change data (--writes)', command: yes('writes') }],
+      tips: ['A signed-in session only goes in through ASSAY_SESSION_COOKIE or ASSAY_SESSION_AUTHORIZATION in the environment, never on the command line.']
+    };
+  }
+  return {
+    commands: [{ label: 'One package at a newer version', command: `assay try <package> ${r}` }],
+    extras: [{ id: 'network', on: s.network === true, label: 'Letting the package manager reach its registry (--network)', command: yes('network') }],
+    tips: ['Name a version or a tag after the package: assay try react@19. The package must be one package.json lists. Install scripts are off.']
+  };
+}
+
+function runRow(kind: KeptKind, r: KeptRun): Record<string, unknown> {
+  const base = { id: r.id, createdAt: r.createdAt, commit: r.commit };
+  if (kind === 'test') {
+    return { ...base, where: r.where, framework: r.framework, ok: r.ok, passed: r.passed, failed: r.failed, skipped: r.skipped, secs: r.secs, newCount: r.failures.filter((f: { since?: string; tier?: string; severity?: string }) => f.since === 'new').length, fixedCount: (r.fixed ?? []).length, uncommitted: r.uncommitted ?? 0, coverage: r.coverage?.lines ?? null, first: !r.previous };
+  }
+  if (kind === 'attack') {
+    return { ...base, url: r.url, writes: r.writes, findings: r.findings.length, proven: r.findings.filter((f: { since?: string; tier?: string; severity?: string }) => f.tier === 'proven').length, high: r.findings.filter((f: { since?: string; tier?: string; severity?: string }) => f.tier === 'proven' && f.severity === 'high').length, newCount: r.findings.filter((f: { since?: string; tier?: string; severity?: string }) => f.since === 'new').length, goneCount: (r.gone ?? []).length, requests: r.requests, first: !r.previous };
+  }
+  return { ...base, package: r.target.name, from: r.target.from ?? null, to: r.target.to, major: r.target.major, verdict: r.verdict, secs: r.secs };
+}
+
+function runView(ctx: Ctx, kind: KeptKind, r: KeptRun): Record<string, unknown> {
+  const { repo: _repo, ...rest } = r;
+  const flag = `--repo "${ctx.repo}"`;
+  let again: string;
+  if (kind === 'test') again = `assay test ${r.where === 'here' ? '--here ' : ''}${flag}`;
+  else if (kind === 'attack') again = `assay attack --url ${LOOPBACK.test(r.url) ? r.url : 'http://localhost:3000'} ${flag}`;
+  else again = `assay try ${PKG.test(r.target.name) ? r.target.name : '<package>'}${VERSION.test(r.target.to) ? `@${r.target.to}` : ''} ${flag}`;
+  return masked({ kind, ...rest, startCommand: again });
 }
 
 const ROUTES: Record<string, (ctx: Ctx, req: ApiReq) => unknown | Promise<unknown>> = {
@@ -271,6 +374,40 @@ const ROUTES: Record<string, (ctx: Ctx, req: ApiReq) => unknown | Promise<unknow
       ...rest, repo: undefined, trailLength: trail.length, replayCommand: r.replay + ` --repo "${ctx.repo}"`,
       findings: r.findings.map(f => ({ ...f, stepsText: f.steps.map(describeStep), replayCommand: replay(f.id) }))
     };
+  },
+
+  'GET /api/checkups': ctx => {
+    const s = repoSettings(ctx.repo);
+    return {
+      repo: ctx.name, allowed: s.allow === true, allowCommand: allowCommand(ctx.repo),
+      commands: [{ label: 'A checkup of the latest commit', command: `assay checkup --repo "${ctx.repo}"` }],
+      tips: ['Add --url http://localhost:3000 and --pages /,/cart to put the app’s pages in the list the later checks use.'],
+      runs: listCheckups(ctx.repo).slice(0, LIST_MAX).map(checkupRow)
+    };
+  },
+
+  'GET /api/checkups/run': (ctx, { query }) => {
+    const id = runId(query.get('id'), CHECKUP_ID, 'checkup');
+    const c = loadCheckup(ctx.repo, id);
+    if (!c) throw new HttpError(404, 'There is no such checkup for this project.');
+    return checkupView(ctx, c);
+  },
+
+  'GET /api/runs': (ctx, { query }) => {
+    const kind = keptKind(query.get('kind'));
+    const s = repoSettings(ctx.repo);
+    return {
+      kind, repo: ctx.name, allowed: s.allow === true, allowCommand: allowCommand(ctx.repo), ...kindCommands(ctx, kind, s),
+      runs: (listKept(kind, ctx.repo) as KeptRun[]).slice(0, LIST_MAX).map(r => runRow(kind, r))
+    };
+  },
+
+  'GET /api/runs/run': (ctx, { query }) => {
+    const kind = keptKind(query.get('kind'));
+    const id = runId(query.get('id'), null, 'run', kind);
+    const r = loadKept(kind, ctx.repo, id) as KeptRun | null;
+    if (!r || r.id !== id) throw new HttpError(404, 'There is no such run for this project.');
+    return runView(ctx, kind, r);
   },
 
   'GET /api/memory': ctx => memoryView(ctx),

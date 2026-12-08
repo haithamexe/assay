@@ -1,3 +1,4 @@
+import { finishKept } from '../runs/kept.js';
 import crypto from 'node:crypto';
 import { Browser } from '../browser/cdp.js';
 import { findBrowser } from '../browser/find.js';
@@ -30,6 +31,8 @@ export type AttackSeverity = 'high' | 'medium' | 'low';
 export type AttackCheck = 'xss-reflected' | 'xss-stored' | 'idor' | 'no-auth' | 'csrf' | 'cors' | 'cookie' | 'headers' | 'stack-trace' | 'sql-error' | 'login-rate';
 
 export interface AttackFinding {
+  /** Against the newest kept run on the same address (D68). */
+  since?: 'first' | 'new' | 'before';
   id: string;
   check: AttackCheck;
   severity: AttackSeverity;
@@ -46,6 +49,12 @@ export interface AttackFinding {
 
 export interface AttackReport {
   schema: typeof ATTACK_SCHEMA;
+  /** Set when the run is kept (D68). */
+  id?: string;
+  /** The newest kept run on the same address; null when there is none. */
+  previous?: { id: string; createdAt: string; commit: string; writes: boolean; findings: number } | null;
+  /** What that run found and this one didn't. */
+  gone?: Array<{ id: string; check: AttackCheck; title: string }>;
   repo: string;
   name: string;
   /** The commit the endpoints were read from. The app at the address is whatever is running now. */
@@ -64,6 +73,8 @@ export interface AttackReport {
 }
 
 export interface AttackOptions {
+  /** Keep the run and compare it with the last one (default true). */
+  save?: boolean;
   repo: string;
   /** The app on this computer: http://localhost:3000. Required. */
   url: string;
@@ -130,6 +141,10 @@ function bodyFor(fields: BodyField[], mark?: string): { body: string; marked: nu
 interface Sent { status: number; headers: Headers; body: string }
 
 export async function runAttack(opts: AttackOptions): Promise<AttackReport> {
+  return finishKept('attack', await runAttackOnce(opts), opts.save);
+}
+
+async function runAttackOnce(opts: AttackOptions): Promise<AttackReport> {
   const t0 = Date.now();
   const repo = repoRoot(opts.repo);
   const settings = repoSettings(repo);

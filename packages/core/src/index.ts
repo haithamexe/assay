@@ -55,3 +55,5 @@ export { sessionFromEnv, sessionValues } from './session.js';
 export type { Session } from './session.js';
 /** Try an upgrade (D67): one package at a new version in a throwaway copy, and what changes. The package manager reaches its registry, so it needs `allow-run --network`. */
 export * from './upgrade/index.js';
+export { finishKept, listKept, loadKept, isKeptKind, isKeptId, KEPT_KINDS, KEEP as KEPT_RUNS_MAX, compareTest, compareAttack, compareTry } from './runs/kept.js';
+export type { KeptKind, KeptMap } from './runs/kept.js';

@@ -28,6 +28,10 @@ One dashboard shows one repository. Start another on another port for another re
 | **Case file** | The verdict, the findings most important first, and for each one the lines, the evidence and, where there are pictures, before and after |
 | **Reviewers** | Who is worth running for this case, what it costs before anything is spent, and how far the panel has got. [The reviewers guide →](REVIEWERS.md) |
 | **Memory** | The mistakes this project has made before, the standards each is checked against, and what its own git history teaches. [The memory guide →](MEMORY.md) |
+| **Checkups** | The project checked as it is at one commit, its findings by tier, what is new and gone since the checkup before |
+| **Tests** | The runs of `assay test`: each failure with its file, line and expected and actual, which are new, and which failed last time and pass now |
+| **Attack** | The runs of `assay attack` against an app that was running: each finding with the request that shows it, which are new, and which the last run found and this one didn't |
+| **Try** | The upgrades `assay try` tried: the package and versions, what breaks first, what only changes, and what the last try of the same package said |
 | **Gremlins** | The runs of the seeded browser that clicks and types through the app, what each found with the steps behind it, and how it compares with the run before |
 | **Settings** | What Assay may run here, what it found on this computer, the theme |
 
@@ -104,6 +108,12 @@ The runs [`assay gremlins`](PROJECT-MODE.md#gremlins-assay-gremlins) kept for th
 
 **The page runs nothing.** Gremlins click and type, so they need your own `assay allow-run --writes` in a terminal (D25 applies: a click in a page is no stronger than a flag an agent could pass). While that is off, the screen says so and shows the command with *Copy*; once it is on, it shows how to start a run and still doesn't start one. Everything a run holds (page text, console messages, an address) is shown as text through the same single door as the rest of the page.
 
+### Checkups, Tests, Attack and Try
+
+The runs of [`assay checkup`](PROJECT-MODE.md), [`assay test`](PROJECT-MODE.md#running-the-tests-once-assay-test), [`assay attack`](PROJECT-MODE.md#attack-my-app-assay-attack) and [`assay try`](PROJECT-MODE.md#try-an-upgrade-assay-try) kept for this project (the last 30 of each; `--no-save` keeps nothing), newest first, laid out like Gremlins: the list on the left, the open run on the right, and each run compared with the one before. A failing test, an attack finding or a checkup finding is marked *New* or *There before*; what the last run had and this one lacks is listed as fixed or gone; the run it was compared with is one click away. A try shows the verdict first, then each check before and after and each page compared.
+
+**The pages run nothing.** Tests run your code, an attack sends requests to your app, a try reaches the package registry through your package manager, and each needs a yes only a terminal can give (`assay allow-run`, and `--here`, `--writes` or `--network` where the check needs one). While it is off, the screen says so and shows the commands with *Copy*; once it is on, it shows how to start a run and still doesn't start one. A checkup only reads git, so its screen needs no yes. There is no request that starts a run, a run id is only its fixed shape, and everything a run holds (a test's message, a request's proof, a page's text) is shown as text, with secrets masked once more on the way out.
+
 ## Running your code
 
 The test and page checks run **your project's own code**. Assay can't sandbox it, so a person has to switch it on, per repository, **in a terminal**:
@@ -136,7 +146,7 @@ A page on the internet must not be able to talk to this server, and a mistake in
 - The pictures are as taken at 1280 × 800 (desktop) and 390 × 844 (phone), as loaded and mirrored on desktop, in the light scheme.
 - It needs a current browser (it uses ES modules and `<dialog>`).
 - The screen shows one panel per case: a new budget with a kept panel says so and asks you to plan again (that starts the panel over).
-- The Gremlins screen only shows kept runs: starting one, and replaying one, are commands.
+- The Checkups, Tests, Attack, Try and Gremlins screens only show kept runs: starting one, and replaying a gremlins run, are commands.
 - Memory can add suggestions from history here, but a pattern of your own (`assay memory add --pattern`), a pack file (`assay memory import`) and renaming a suggestion are command line only.
 
 ## For people working on it

@@ -2,7 +2,14 @@
 
 All notable changes. Back to the [README](README.md). The format follows [Keep a Changelog](https://keepachangelog.com); versions follow [Semantic Versioning](https://semver.org) and each release is a git tag (`v0.1.0`). Before 1.0 anything may still change between minor versions.
 
-## Unreleased
+## 0.3.0 — 2026-12-08
+
+Kept runs: `assay test`, `assay attack` and `assay try` now keep their runs and compare each with the last one, and the dashboard shows them on four new screens.
+
+### Added
+
+- **Four screens on the dashboard: Checkups, Tests, Attack and Try.** Each lists the runs kept for the project, newest first, and shows the selected one: a checkup's findings by tier with what is new and what is gone, a test run's failures with file, line, expected and actual and the tests that failed last time and pass now, an attack's findings with the request that shows each, a try's verdict with the checks before and after and the pages compared. Like the Gremlins screen they run nothing: starting a run is a command in a terminal, shown with Copy.
+- **`assay test`, `assay attack` and `assay try` keep their runs and compare them with the last one.** The last 30 of each are kept under `~/.assay`, a failing test or a finding is marked new or already there, what was fixed or is gone is listed, and a try says what the last try of the same package found. `--no-save` keeps nothing. The JSON answers only gained fields (`id`, `previous`, `since`, `fixed`, `gone`).
 
 ## 0.2.0 — 2026-11-28
 

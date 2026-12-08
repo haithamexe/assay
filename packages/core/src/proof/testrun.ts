@@ -1,3 +1,4 @@
+import { finishKept } from '../runs/kept.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,6 +27,12 @@ export type TestFramework = 'vitest' | 'jest' | 'node' | 'pytest' | 'go' | 'othe
 export interface TestReport {
   /** The JSON contract: fields are only added within a version. */
   schema: typeof TEST_SCHEMA;
+  /** Set when the run is kept (D68). */
+  id?: string;
+  /** The newest kept run before this one, in the same place (a copy or the folder); null when there is none. */
+  previous?: { id: string; createdAt: string; commit: string; passed: number | null; failed: number | null; secs: number; coverage?: number } | null;
+  /** Tests that failed in that run and pass now. */
+  fixed?: Array<{ name: string; file?: string }>;
   repo: string;
   name: string;
   /** The commit the tests ran on (HEAD for `here`, plus whatever is uncommitted). */
@@ -59,6 +66,8 @@ export interface TestReport {
 }
 
 export interface TestOptions {
+  /** Keep the run and compare it with the last one (default true). */
+  save?: boolean;
   repo: string;
   /** A commit or branch; HEAD by default. Not with `here`. */
   ref?: string;
@@ -153,6 +162,10 @@ function mask(f: TestFailure): TestFailure {
 
 /** Runs the project's tests once and reads the result. Throws when running isn't allowed or an input is wrong; a failing run is a report, not an error. */
 export async function runTests(opts: TestOptions): Promise<TestReport> {
+  return finishKept('test', await runTestsOnce(opts), opts.save);
+}
+
+async function runTestsOnce(opts: TestOptions): Promise<TestReport> {
   const root = repoRoot(opts.repo);
   const settings = repoSettings(root);
   if (!settings.allow) throw new Error('Running this repository’s tests isn’t allowed yet. A person has to turn it on: assay allow-run');

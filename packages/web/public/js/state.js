@@ -18,6 +18,11 @@ export const S = {
   mem: { data: null, tab: 'mistakes', kind: 'all', q: '', sel: null, confirm: null, mining: null, error: null },
   // gremlins
   gr: { data: null, run: null, sel: null, error: null },
+  // checkups, tests, attack, try: kept runs, shown and never started from here
+  ck: { data: null, run: null, sel: null, error: null },
+  te: { data: null, run: null, sel: null, error: null },
+  at: { data: null, run: null, sel: null, error: null },
+  tr: { data: null, run: null, sel: null, error: null },
   // settings
   settings: null, theme: 'auto',
   // loading and errors
@@ -25,6 +30,9 @@ export const S = {
 };
 
 export const ACT = {};
+
+/** The screens that show kept runs, and the slice of S each one keeps (the open run is remembered while switching). */
+const RUN_SLICE = { checkups: 'ck', tests: 'te', attack: 'at', try: 'tr' };
 
 let renderer = () => {};
 export const setRenderer = fn => { renderer = fn; };
@@ -54,6 +62,7 @@ export function restore() {
     S.rv.tab = p.tab === 'score' ? 'score' : 'panel';
   }
   if (page === 'gremlins' && p.id) S.gr.sel = p.id;
+  if (Object.hasOwn(RUN_SLICE, page) && p.id) S[RUN_SLICE[page]].sel = p.id;
   if (page === 'memory') {
     S.mem.tab = p.tab === 'standards' || p.tab === 'mine' ? p.tab : 'mistakes';
     if (p.id) S.mem.sel = p.id;
@@ -67,6 +76,7 @@ export function sync() {
   else if (page === 'case') p = { id: S.caseId, item: S.item, tab: S.tab, lens: S.lens === 'all' ? '' : S.lens };
   else if (page === 'reviewers') p = { id: S.caseId, tab: S.rv.tab === 'score' ? 'score' : '' };
   else if (page === 'gremlins') p = { id: S.gr.sel };
+  else if (Object.hasOwn(RUN_SLICE, page)) p = { id: S[RUN_SLICE[page]].sel };
   else if (page === 'memory') p = { tab: S.mem.tab === 'mistakes' ? '' : S.mem.tab, id: S.mem.tab === 'mistakes' ? S.mem.sel : '' };
   const q = new URLSearchParams(Object.fromEntries(Object.entries(p).filter(([, v]) => v))).toString();
   const next = `#/${page}${q ? `?${q}` : ''}`;

@@ -76,6 +76,7 @@ A finding can be written with or without its `f-` prefix (`f-1a2b3c4d` or `1a2b3
 | `--browser <path>` | A Chromium-based browser, if Assay can't find one (also `ASSAY_BROWSER`) |
 | `--here` | Also let `assay test --here` run the tests in this folder, uncommitted work included (without it, `assay test` only runs in a clean copy) |
 | `--writes` | Also let `assay attack --writes` send requests that change data (without it, `assay attack` only reads), and let `assay gremlins` click and type (without it, gremlins won't run) |
+| `--no-save` | With `assay test`, `assay attack`, `assay try`, `assay gremlins` and `assay checkup`: don't keep this run. Runs are kept by default (the last 30 of each kind, under `~/.assay`) and each is compared with the one before: what is new, what was already there, what is fixed or gone. The dashboard's Checkups, Tests, Attack, Try and Gremlins screens show them |
 | `--network` | Also let `assay try` make the package manager reach its registry, to look up and install a version in a throwaway copy (without it, `assay try` won't run) |
 | `--off` | Turn it off again (`--here`, `--writes` and `--network` too) |
 

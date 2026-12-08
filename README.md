@@ -74,7 +74,7 @@ node /path/to/assay/packages/cli/dist/index.js dashboard --open
 
 ![The timeline: what the free checks found on each commit, and a way to pick the commits a case is about](docs/images/dashboard-timeline.png)
 
-It shows the timeline, the case file (the verdict, the findings most important first, the lines, the evidence with a *Reproduce* button, before and after), the reviewers and their scoreboard, memory and the settings. It listens on `127.0.0.1` only, behind a key that only that run knows, and it cannot switch on running your code: that stays a terminal command. No repository at hand? `npm run dashboard:demo` opens one on a sample project. [The dashboard guide →](docs/DASHBOARD.md)
+It shows the timeline, the case file (the verdict, the findings most important first, the lines, the evidence with a *Reproduce* button, before and after), the reviewers and their scoreboard, memory, the kept runs of checkups, tests, attacks, upgrade tries and gremlins, and the settings. It listens on `127.0.0.1` only, behind a key that only that run knows, and it cannot switch on running your code: that stays a terminal command. No repository at hand? `npm run dashboard:demo` opens one on a sample project. [The dashboard guide →](docs/DASHBOARD.md)
 
 ## Memory
 

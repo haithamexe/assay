@@ -39,6 +39,7 @@ packages/core/src/
   report.ts       the one-file HTML report; exports where the stylesheet and fonts live
   checks/         secrets · risky (line and hunk rules) · deps · tests
   upgrade/        try an upgrade (D67): two copies, the install, the checks, the pages, the verdict
+  runs/           kept runs of test, attack and try (D68): the last 30 per kind, each compared with the one before
   gremlins/       gremlins (D65): a seeded browser run through the app, the steps behind each problem
   attack/         attack my app (D64): the requests, the findings and their tiers
   proof/          settings (allow-run) · runner · parse · tree · mutate · prove · apply · testrun (`assay test`, D61) · reports (each runner's own report) · coverage

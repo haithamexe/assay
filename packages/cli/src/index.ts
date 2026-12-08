@@ -65,13 +65,13 @@ const HELP = `${bold('assay')}  evidence-first code review
   checkup   --url http://localhost:3000  --pages "/,/cart"  --har <file>  --flow <file>  --openapi <file>  --ref <commit>
             --fail-on new|any  --no-save  ·  assay checkup list
   attack    --url http://localhost:3000 (required, this computer only)  --pages "/,/cart"  --har <file>  --openapi <file>  --ref <commit>
-            --writes (saved script, CSRF, wrong passwords: needs  assay allow-run --writes)  --no-browser  --fail-on high|medium|low
+            --writes (saved script, CSRF, wrong passwords: needs  assay allow-run --writes)  --no-browser  --no-save  --fail-on high|medium|low
             a session for signed-in checks goes in ASSAY_SESSION_COOKIE or ASSAY_SESSION_AUTHORIZATION (ASSAY_ATTACK_* work too), never on the command line
   gremlins  --url http://localhost:3000 (an app already running)  or  --ref <commit> [--base <commit>] (Assay starts the project's app in a clean copy;
             with --base the same seed runs there too and only what is new is reported)  --actions <n> (40)  --seed <n>  --page /cart  --phone  --bold  --fail-on high|medium|low  --no-save
             signed in: a session in ASSAY_SESSION_COOKIE or ASSAY_SESSION_AUTHORIZATION, with --url only  ·  replay <run> [--finding g-…] [--url <address>]
-  try       <package>[@version]  --ref <commit>  --pages "/,/cart"  --no-pages (skip the browser)  --no-tests  --scripts (let install scripts run)  --fail-on breaks|changes
-  test      --match "<test name>"  --files "a.test.js,b.test.js"  --coverage  --ref <commit>  --timeout <seconds>
+  try       <package>[@version]  --ref <commit>  --pages "/,/cart"  --no-pages (skip the browser)  --no-tests  --scripts (let install scripts run)  --no-save  --fail-on breaks|changes
+  test      --match "<test name>"  --files "a.test.js,b.test.js"  --coverage  --ref <commit>  --timeout <seconds>  --no-save
             --here (your own folder, uncommitted work included; needs  assay allow-run --here)  --changed (with --here)
   allow-run --command "<your test command>"  --timeout <seconds> (300)  --off
             --serve "<dev server command>"  --pages "/,/cart"  --browser <path to Chrome, Edge, Brave or Chromium>
@@ -206,7 +206,7 @@ async function main(): Promise<void> {
     const r = await runAttack({
       repo: str(a, 'repo') ?? process.cwd(), url, ref: str(a, 'ref'), pages: str(a, 'pages')?.split(',').map(s => s.trim()).filter(Boolean),
       har: str(a, 'har'), flow: str(a, 'flow'), openapi: str(a, 'openapi'), writes: a.flags.writes === true, browser: !a.flags['no-browser'],
-      session,
+      session, save: a.flags['no-save'] !== true,
       onProgress: m => { if (!json) console.error(dim(m)); }
     });
     console.log(json ? JSON.stringify(r, null, 2) : attackText(r, a.flags.all === true));
@@ -223,7 +223,7 @@ async function main(): Promise<void> {
     if (gate && !['breaks', 'changes'].includes(gate)) throw new Error('--fail-on for try is breaks or changes.');
     const r = await runTry({
       repo: str(a, 'repo') ?? process.cwd(), package: pkgName, version, ref: str(a, 'ref'), pages: str(a, 'pages')?.split(',').map(s => s.trim()).filter(Boolean),
-      browser: !a.flags['no-pages'], tests: !a.flags['no-tests'], scripts: a.flags.scripts === true, onProgress: m => { if (!json) console.error(dim(m)); }
+      browser: !a.flags['no-pages'], tests: !a.flags['no-tests'], scripts: a.flags.scripts === true, save: a.flags['no-save'] !== true, onProgress: m => { if (!json) console.error(dim(m)); }
     });
     console.log(json ? JSON.stringify(r, null, 2) : tryText(r));
     if (gate && tryFails(r, gate as 'breaks' | 'changes')) process.exitCode = 2;
@@ -268,7 +268,7 @@ async function main(): Promise<void> {
     if (a.pos[1]) throw new Error(`assay test takes no "${a.pos[1]}". Filter by name with --match "<test name>", or by file with --files.`);
     const r = await runTests({
       repo: str(a, 'repo') ?? process.cwd(), ref: str(a, 'ref'), here: a.flags.here === true, match: str(a, 'match'),
-      files: str(a, 'files')?.split(',').map(s => s.trim()).filter(Boolean), changed: a.flags.changed === true, coverage: a.flags.coverage === true, timeoutSec: num(a, 'timeout'),
+      files: str(a, 'files')?.split(',').map(s => s.trim()).filter(Boolean), changed: a.flags.changed === true, coverage: a.flags.coverage === true, timeoutSec: num(a, 'timeout'), save: a.flags['no-save'] !== true,
       onProgress: m => { if (!json) console.error(dim(m)); }
     });
     console.log(json ? JSON.stringify(r, null, 2) : testText(r, a.flags.all === true));

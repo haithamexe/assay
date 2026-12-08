@@ -183,8 +183,8 @@ The tool `checkup` takes `repo`, `ref`, `url`, `pages`, `har`, `flow`, `openapi`
 
 ## Not yet
 
-- The dashboard and the HTML report don't show checkups yet (the demo is the spec for screens, and it has no checkup screen).
+- The HTML report doesn't show checkups. The dashboard does, on its *Checkups* screen, read only.
 - A finding from a checkup can't be dismissed yet, and `assay replay` doesn't replay one: running the checkup again is its replay (`assay checkup --ref <commit>`).
 - Gremlins only read what the browser reports, so a bug that shows nowhere in the page, the console or the network isn't found; a replay does the recorded steps at the speed the page answers, so a problem that depended on timing may not come back; and a session can't be used for a clean copy of a commit.
-- An attack run isn't kept, compared with the last one or shown in the dashboard, and Assay doesn't start the app for it (an attack on a clean copy of a commit, so a range could report what is new, is not built).
-- The only check inside a checkup is `secrets`; `assay test` runs on its own and its result isn't kept or compared yet. The browser checks, untranslated text, the attack checks, random clicking and trying an upgrade arrive one by one, each using the list above.
+- An attack run is kept, compared with the last one on the same address and shown on the dashboard's *Attack* screen (D68), but Assay doesn't start the app for it (an attack on a clean copy of a commit, so a range could report what is new, is not built).
+- The only check inside a checkup is `secrets`; `assay test` runs on its own; its runs are kept and compared with the last one (D68). The browser checks, untranslated text, the attack checks, random clicking and trying an upgrade arrive one by one, each using the list above.

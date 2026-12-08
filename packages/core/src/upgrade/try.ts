@@ -1,3 +1,4 @@
+import { finishKept } from '../runs/kept.js';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -69,6 +70,10 @@ export interface TryPage {
 
 export interface TryReport {
   schema: typeof TRY_SCHEMA;
+  /** Set when the run is kept (D68). */
+  id?: string;
+  /** The newest kept try of the same package; null when there is none. */
+  previous?: { id: string; createdAt: string; commit: string; from: string | null; to: string; verdict: 'breaks' | 'changes' | 'same' | 'unclear' } | null;
   repo: string;
   name: string;
   /** The commit both copies were made from. */
@@ -89,6 +94,8 @@ export interface TryReport {
 }
 
 export interface TryOptions {
+  /** Keep the run and compare it with the last one (default true). */
+  save?: boolean;
   repo: string;
   /** A package the project depends on (package.json): `react`, `@scope/name`. */
   package: string;
@@ -335,6 +342,10 @@ export function summarizeTry(r: Pick<TryReport, 'target' | 'checks' | 'pages' | 
 }
 
 export async function runTry(opts: TryOptions): Promise<TryReport> {
+  return finishKept('try', await runTryOnce(opts), opts.save);
+}
+
+async function runTryOnce(opts: TryOptions): Promise<TryReport> {
   const t0 = Date.now();
   const repo = repoRoot(opts.repo);
   const settings = repoSettings(repo);
