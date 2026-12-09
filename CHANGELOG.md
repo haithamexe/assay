@@ -4,11 +4,12 @@ All notable changes. Back to the [README](README.md). The format follows [Keep a
 
 ## 0.3.1 — 2026-12-09
 
-The first release made by the release workflow: pushing the tag tests, builds and publishes `@haithamexe/assay` with npm's trusted publishing (no token stored) and creates the GitHub release. The code is the same as 0.3.0.
+The first release made by the release workflow: pushing the tag tests, builds and publishes `@haithamexe/assay` with npm's trusted publishing (no token stored) and creates the GitHub release. The code is the same as 0.3.0 apart from a test fix.
 
 ### Changed
 
-- Version bump only; the package is now published from `.github/workflows/release.yml` instead of by hand ([Releasing](docs/RELEASING.md)).
+- The package is now published from `.github/workflows/release.yml` instead of by hand ([Releasing](docs/RELEASING.md)).
+- A gremlins test that checks the report holds no path of the project could never fail on Windows (JSON doubles a backslash) and failed on Linux, where the report's own `repo` field is that path on purpose. It now checks everything but that field, with slashes compared alike. No code of Assay changed.
 
 ## 0.3.0 — 2026-12-08
 

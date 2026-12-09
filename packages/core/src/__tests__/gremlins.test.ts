@@ -126,7 +126,9 @@ test('gremlins on a running app: the bugs are found with the steps that led to t
   assert.ok(r.skipped.includes('Delete everything') && badCounts.wipes === 0, 'a control that looks destructive was left alone and never clicked');
   assert.ok(r.pages.every(p => p.startsWith(badUrl)), 'it never left the app');
   assert.match(r.replay, new RegExp(`assay gremlins --url ${badUrl.replace(/[.:/]/g, '\\$&')} --seed 7 --actions 40`));
-  assert.ok(!JSON.stringify(r).includes(dir), 'no path of the project in the report');
+  // The report's own `repo` field is the project's folder on purpose; nothing else in it may carry the path. Slashes are compared as forward ones: JSON doubles a Windows backslash, so a plain `includes(dir)` could never match there.
+  const rest = JSON.stringify({ ...r, repo: undefined }).replace(/\\\\/g, '/');
+  assert.ok(!rest.includes(dir.replace(/\\/g, '/')), 'no path of the project in the report');
 });
 
 test('the same seed does the same things, and a fixed app has nothing serious', { skip, timeout: 240_000 }, async () => {
