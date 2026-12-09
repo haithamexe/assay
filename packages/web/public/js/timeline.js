@@ -1,4 +1,5 @@
 import { ACT, S, go, sync, render } from './state.js';
+import { startedCard, loadStarted } from './ai.js';
 import { api, cell, html, ico, loading, problem, raw, riskBar, short, timeAgo } from './lib.js';
 
 /* The timeline: what the free checks found on each recent commit, and a way to pick the commits a case is about. */
@@ -32,7 +33,7 @@ export function loadTimeline() {
 async function readTimeline() {
   S.loading.timeline = true;
   try {
-    const [t, cases] = await Promise.all([api(`/api/timeline?limit=${S.limit}`), api('/api/cases').catch(() => [])]);
+    const [t, cases] = await Promise.all([api(`/api/timeline?limit=${S.limit}`), api('/api/cases').catch(() => []), loadStarted()]);
     S.timeline = t.rows;
     S.branch = t.branch;
     S.cases = cases;
@@ -93,6 +94,7 @@ export function pageTimeline() {
       <div class="toolbar"><div class="segmented" role="group" aria-label="What to review">
         ${[['single', 'One commit'], ['range', 'Range'], ['branch', 'Whole branch']].map(([v, l]) => html`<button data-act="mode" data-v="${v}" aria-pressed="${String(mode === v)}">${l}</button>`)}</div>
         <button class="btn btn-primary" data-act="openCase" ${sel.length ? '' : 'disabled'}>Open case file ${ico.file}</button></div></div>
+    ${S.started && !S.started.ready ? startedCard('Get started') : ''}
     ${S.newCommits ? html`<div class="callout">${ico.branch}<div><b>New commits arrived.</b> The list below is from when you opened this page.</div><button class="btn btn-sm right" data-act="refresh">Refresh</button></div>` : ''}
     <div class="inline-note">${ico.branch}<span>${sel.length ? html`<b>${sel.length}</b> commit${sel.length > 1 ? 's' : ''} · ${sel[sel.length - 1].short} → ${sel[0].short}${base ? html` · compared with ${short(base)}` : ' · from the first commit'} · ` : ''}${hint}</span></div>
     <div class="card"><div class="riskstrip" role="group" aria-label="Risk by commit, oldest to newest">${strip}</div><div class="riskaxis">${asc.map(r => html`<span>${r.short}</span>`)}</div>

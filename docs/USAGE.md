@@ -185,8 +185,10 @@ What Assay remembers about this project. The [memory guide](MEMORY.md) explains 
 
 | Command | |
 |---|---|
-| `assay doctor` | Checks git, Node, the state folder, whether memory is available, and which optional tools are found (the dashboard shows the same list in Settings) |
-| `assay mcp` | Prints the command that adds the MCP server to Claude Code |
+| `assay setup` | Connects Assay to the AI tools it finds (Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI): one `assay` entry each, the original kept as `<file>.assay-backup`. `assay setup <tool>` for one, `--list` to only look, `--undo` to take it out ([guide](SETUP.md)) |
+| `assay update` | Asks the npm registry for the newest version and installs it; `--check` only asks (the one internet request Assay makes, and only when you run this) |
+| `assay doctor` | Checks git, Node, the state folder, memory, whether an AI tool is connected, the browser and the optional tools; each row that needs something shows the command to run (the dashboard shows the same list in Settings) |
+| `assay mcp` | Prints the command that adds the MCP server by hand (`assay setup` does it for you) |
 | `assay help` | The short version of this page |
 
 ## Exit codes

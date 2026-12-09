@@ -136,8 +136,10 @@ It also types a harmless marker into the page's fields and query string to see w
 ## 3. Give it to your agent
 
 ```bash
-claude mcp add assay -- node /path/to/assay/packages/mcp/dist/index.js
+assay setup
 ```
+
+That connects every AI tool it finds (Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI); `assay setup --list` only shows what it found and `assay setup --undo` takes it out. The dashboard does the same under Settings → AI tools. [Details →](SETUP.md) From a clone, or for another client: `claude mcp add assay -- node /path/to/assay/packages/mcp/dist/index.js`.
 
 Add a line to your project's `CLAUDE.md` (or the agent's equivalent) so it uses Assay without being asked:
 

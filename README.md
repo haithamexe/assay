@@ -42,7 +42,9 @@ npm install -g @haithamexe/assay
 That gives you the `assay` command, `assay-mcp` (the MCP server), the dashboard and the desktop app, with no repository to clone. Then, inside any git repository:
 
 ```bash
-assay case
+assay setup      # connect your AI tool (Claude Code, Cursor, Codex, VS Code, …): one click or one command, undoable
+assay case       # review your current branch
+assay doctor     # what is found, what is missing, and the command that fixes it
 ```
 
 To work from a clone instead (to change Assay, or to try what is not released):
@@ -131,11 +133,13 @@ Nothing in your project is touched, no model is called by Assay, and nothing is 
 
 ## For agents
 
-Assay is also an MCP server, so a coding agent can review its own work before it says it is done:
+Assay is also an MCP server, so a coding agent can review its own work before it says it is done. Connect your AI tool with one command (it finds Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex and Gemini CLI, adds one `assay` entry to each and keeps a copy of the original), or with the **Connect** button under Settings → AI tools in the dashboard, which also shows whether it is connected and when an agent last called it:
 
 ```bash
-claude mcp add assay -- node /path/to/assay/packages/mcp/dist/index.js
+assay setup
 ```
+
+From a clone, or for a client that is not on the list: `claude mcp add assay -- node /path/to/assay/packages/mcp/dist/index.js`. [Connect your AI tool →](docs/SETUP.md)
 
 The agent gets thirteen tools (`case_open`, `prove`, `look`, `brief`, `memory`, `reviewers_plan`, …) and instructions that tell it when to use them. It can ask for proof; it **cannot** turn running code on (only you can, with `allow-run`), it cannot dismiss a proven finding (only you can), and it can read what the project remembers but not change it. [The MCP guide →](docs/MCP.md)
 
@@ -145,7 +149,7 @@ Reading a diff runs nothing. Running tests, a dev server or a browser happens on
 
 ## Status
 
-Built, released and on npm (299 tests, including real `npm test` runs, a real browser and the packed package installed and run). Version 0.3.1:
+Built, released and on npm (327 tests, including real `npm test` runs, a real browser and the packed package installed and run). Version 0.3.1:
 
 - **install**: `npm install -g @haithamexe/assay` (the `assay` command, `assay-mcp`, the dashboard and the app), published by a GitHub Actions workflow with provenance
 - **the app**: `assay app` opens the dashboard in a window of its own, with a Start menu or Dock entry, and it can open when you sign in
@@ -172,6 +176,7 @@ The `demo/` folder has the clickable demo the dashboard was built from (sample d
 | | |
 |---|---|
 | [Getting started](docs/GETTING-STARTED.md) | Install, first review, proof, browser checks, the MCP server, CI |
+| [Connect your AI tool](docs/SETUP.md) | `assay setup`, the AI tools table, the call log, updates, what is written and how to undo it |
 | [Usage](docs/USAGE.md) | Every command and flag, exit codes, ranges, where state is kept |
 | [Project mode](docs/PROJECT-MODE.md) | `assay checkup`: the project as it is, what is new, the inputs, the JSON contract |
 | [Dashboard](docs/DASHBOARD.md) | The screens, what each button does, how it is kept safe |

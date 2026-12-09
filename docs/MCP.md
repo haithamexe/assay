@@ -4,7 +4,13 @@ Assay is a [Model Context Protocol](https://modelcontextprotocol.io) server over
 
 ## Add it
 
-Claude Code:
+The easy way, for any AI tool Assay knows (Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI):
+
+```bash
+assay setup
+```
+
+It adds one `assay` entry and nothing else, keeps a copy of the file it changed and can be undone with `assay setup --undo` ([the details](SETUP.md)). The dashboard's Settings → AI tools does the same with buttons and shows when an agent last called Assay. By hand, Claude Code:
 
 ```bash
 claude mcp add assay -- node /path/to/assay/packages/mcp/dist/index.js

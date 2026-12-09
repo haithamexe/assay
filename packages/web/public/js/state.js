@@ -25,6 +25,8 @@ export const S = {
   tr: { data: null, run: null, sel: null, error: null },
   // settings
   settings: null, theme: 'auto',
+  // AI tools, the get-started card, the update check
+  ai: { data: null, msg: null, error: null }, started: null, update: null,
   // loading and errors
   loading: {}, error: null
 };

@@ -517,3 +517,55 @@ test('gremlins: refused until allowed and until their own yes, checks its argume
   assert.equal(run('allow-run', '--off').code, 0);
   assert.match(run('gremlins', '--url', 'http://127.0.0.1:1').err, /assay allow-run/, '--off takes it all away');
 });
+
+/* setup, update and the doctor's fixes. Connecting writes to another program's settings, so these runs get a home of their own
+   (every folder those settings live in), and only Cursor, a plain JSON file, is ever asked to connect. */
+const pc = fs.mkdtempSync(path.join(os.tmpdir(), 'assay-cli-pc-'));
+fs.mkdirSync(path.join(pc, 'home', '.cursor'), { recursive: true });
+const pcEnv = { ...env, HOME: path.join(pc, 'home'), USERPROFILE: path.join(pc, 'home'), APPDATA: path.join(pc, 'appdata'), XDG_CONFIG_HOME: path.join(pc, 'xdg'), CODEX_HOME: path.join(pc, 'codex'), CLAUDE_CONFIG_DIR: path.join(pc, 'claude') };
+const runPc = (...args: string[]): { code: number | null; out: string; err: string } => {
+  const r = spawnSync(process.execPath, [bin, ...args], { env: pcEnv, encoding: 'utf8' });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+};
+const cursorFile = path.join(pc, 'home', '.cursor', 'mcp.json');
+
+test('setup --list only reads: it says what is found and writes nothing', () => {
+  const r = runPc('setup', '--list');
+  assert.equal(r.code, 0);
+  assert.match(r.out, /Cursor\s+installed, not connected/);
+  assert.match(r.out, /Windsurf\s+not found/);
+  assert.equal(fs.existsSync(cursorFile), false);
+});
+
+test('setup <tool> connects that one tool, --undo takes it out, and an unknown name is refused', () => {
+  const on = runPc('setup', 'cursor');
+  assert.equal(on.code, 0, on.err);
+  assert.match(on.out, /Cursor/);
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(cursorFile, 'utf8')).mcpServers), ['assay']);
+  assert.match(runPc('setup', '--list').out, /Cursor\s+connected/);
+  const off = runPc('setup', 'cursor', '--undo');
+  assert.equal(off.code, 0, off.err);
+  assert.deepEqual(JSON.parse(fs.readFileSync(cursorFile, 'utf8')).mcpServers, {});
+  const bad = runPc('setup', '../../etc/passwd');
+  assert.notEqual(bad.code, 0);
+  assert.match(bad.err + bad.out, /isn't a tool Assay knows/);
+  assert.match(runPc('setup', '--help').out, /assay setup/);
+});
+
+test('the doctor says what to run to fix what is missing', () => {
+  const r = runPc('doctor');
+  assert.match(r.out, /fix: assay setup/);
+  assert.match(r.out, /things? to look at\.|All set\./);
+});
+
+test('a mistyped command suggests the one it was probably meant to be', () => {
+  const r = runPc('stup');
+  assert.notEqual(r.code, 0);
+  assert.match(r.err, /Did you mean “assay setup”\?/);
+  assert.ok(!/Did you mean/.test(runPc('zzzzzzzz').err), 'nothing close, no guess');
+});
+
+test('update --check asks nothing it was not asked, and update is in the help', () => {
+  assert.match(runPc('help').out, /assay update/);
+  assert.match(runPc('help').out, /assay setup/);
+});

@@ -4,7 +4,9 @@ import {
   assayHome, assayPath, branchSpan, describeStep, listGremlinRuns, loadGremlinRun, briefOf, commitInfo, detectCommand, doctor, findBrowser, findingState, git, GitError, isKeptId, isKeptKind, isOpen, languageOf, listCases, listCheckups, listKept,
   calibration, loadCase, loadCheckup, loadKept, lookCase, memory, openCase, proveCase, redactSecrets, replayEvidence, repoSettings, resolveFinding, resolveRev, reviewBudget, reviewers, setRepoSettings, timeline, verdictOf
 } from '@assay/core';
+import { checkForUpdate, connectAiTools, disconnectAiTools, listAiTools, mcpActivity, mcpScript, parseAiToolId } from '@assay/core';
 import type { Case, Checkup, FindingState, KeptKind } from '@assay/core';
+import { gettingStarted } from './started.js';
 import type { Jobs } from './jobs.js';
 
 export class HttpError extends Error {
@@ -473,6 +475,29 @@ const ROUTES: Record<string, (ctx: Ctx, req: ApiReq) => unknown | Promise<unknow
     setRepoSettings(ctx.repo, { budget: n });
     return { budget: reviewBudget(ctx.repo) };
   },
+
+  /** Which AI tools Assay is connected to, and the last time one called it. Reads files only. */
+  'GET /api/ai': () => ({ tools: listAiTools(), activity: mcpActivity(), serverFound: mcpScript() !== undefined }),
+
+  /** Connect to one tool, or every installed one. Only a click does this: the id is one of a fixed list, and only Assay's own entry is written. */
+  'POST /api/ai/connect': async (_ctx, { body }) => {
+    const id = body.all === true ? undefined : parseAiToolId(text(body.id, 'The tool', 40));
+    if (body.all !== true && !id) throw new HttpError(400, 'That isn’t a tool Assay knows.');
+    const results = await connectAiTools(id ? [id] : undefined);
+    return { results, tools: listAiTools(), activity: mcpActivity(), serverFound: mcpScript() !== undefined };
+  },
+
+  'POST /api/ai/disconnect': async (_ctx, { body }) => {
+    const id = parseAiToolId(text(body.id, 'The tool', 40));
+    if (!id) throw new HttpError(400, 'That isn’t a tool Assay knows.');
+    const results = await disconnectAiTools([id]);
+    return { results, tools: listAiTools(), activity: mcpActivity(), serverFound: mcpScript() !== undefined };
+  },
+
+  'GET /api/started': ctx => gettingStarted(ctx.repo),
+
+  /** Asks the npm registry for the newest release. Only when a person presses the button: it is the one request Assay makes by itself. */
+  'GET /api/update': ctx => checkForUpdate(ctx.version),
 
   'GET /api/settings': ctx => {
     const s = repoSettings(ctx.repo);

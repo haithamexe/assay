@@ -379,3 +379,16 @@ test('checkup looks at the project as it is, says what is new, and refuses an ad
   assert.equal(bad.isError, true);
   assert.match(bad.text, /running on this computer/);
 });
+
+test('each call is logged with who called and how long, and never what was asked', async () => {
+  await call('case_open');
+  const lines = fs.readFileSync(path.join(home, 'mcp-calls.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  const last = lines[lines.length - 1];
+  assert.deepEqual(Object.keys(last).sort(), ['at', 'client', 'ms', 'ok', 'tool']);
+  assert.deepEqual([last.tool, last.client, last.ok], ['case_open', 'test', true]);
+  await call('prove', { case: 'c-nothing' });
+  const after = fs.readFileSync(path.join(home, 'mcp-calls.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  assert.equal(after[after.length - 1].tool, 'prove');
+  assert.equal(after[after.length - 1].ok, false, 'a refused call is logged as not ok');
+  assert.ok(!fs.readFileSync(path.join(home, 'mcp-calls.jsonl'), 'utf8').includes('c-nothing'), 'no argument is kept');
+});

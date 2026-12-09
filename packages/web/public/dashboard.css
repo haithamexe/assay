@@ -29,6 +29,7 @@
 .kept-main { flex: 1; min-width: 0; }
 .dot-tone { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
 .dot-tone.blocked { background: var(--danger); }
+.dot-tone.todo { background: transparent; border: 2px solid var(--border); }
 .dot-tone.mergeable { background: var(--warn); }
 .dot-tone.clear { background: var(--ok); }
 

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { assayPath, briefOf, checkupFails, listCheckups, runCheckup, detectCommand, doctor, findBrowser, findingById, GitError, listCases, loadCase, lookCase, openCase, proveCase, replayEvidence, repoRoot, repoSettings, reportHTML, resolveFinding, runAttack, attackFails, runTry, tryFails, runGremlins, replayGremlins, listGremlinRuns, loadGremlinRun, gremlinsFail, sessionFromEnv, runTests, setRepoSettings, timeline, verdictOf, writeFileAtomic } from '@assay/core';
 import { startDashboard, ensureDashboard, stopDashboard } from '@assay/web';
 import { runApp } from './app.js';
+import { runSetup, runUpdate } from './setup.js';
 import type { Case, CheckupCheck, Finding } from '@assay/core';
 import { attackText, tryText, gremlinsText, gremlinsListText, replayText, bold, caseText, checkupText, dim, findingText, green, lookText, proofText, red, testText, timelineText, yellow } from './format.js';
 import { runMemory } from './memory.js';
@@ -33,6 +34,8 @@ const num = (a: Args, k: string): number | undefined => { const v = str(a, k); r
 
 const HELP = `${bold('assay')}  evidence-first code review
 
+  New here?  assay setup  connects your AI tool (Claude Code, Codex, Gemini CLI, Cursor, VS Code…)  ·  assay app  opens the window  ·  assay case  reviews this branch
+
   assay case [range]          review a branch or a range; free checks only, 0 tokens
   assay timeline              what the free checks found on each recent commit
   assay checkup               the project as it is, not a change: what is wrong now, and what is new since the last checkup
@@ -57,7 +60,9 @@ const HELP = `${bold('assay')}  evidence-first code review
   assay hook stop|install     a Stop hook that blocks "done" while the verdict is Blocked
   assay memory                what Assay remembers: standards packs, mistakes, what history teaches (assay memory help)
   assay cases                 the cases kept so far
-  assay doctor                what is installed and what isn't
+  assay setup                 connect Assay to your AI tools, see which are connected, undo it (assay setup --help)
+  assay update                check for a newer Assay and install it (--check only looks)
+  assay doctor                what is installed, what is connected, and what to run to fix it
   assay mcp                   how to add the MCP server to Claude Code
 
   range     nothing = this branch since it left main (or the last 5 commits)
@@ -122,11 +127,26 @@ function cliVersion(): string {
   try { return (JSON.parse(readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8')) as { version?: string }).version ?? '0.0.0'; } catch { return '0.0.0'; }
 }
 
+/** The command a mistyped one is probably meant to be. */
+function didYouMean(cmd: string): string {
+  const names = [...HELP.matchAll(/^ {2}assay ([a-z]+)/gm)].map(m => m[1]);
+  const dist = (a: string, b: string): number => {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)] as number[]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  };
+  const best = names.map(n => [n, dist(cmd.toLowerCase(), n)] as const).sort((x, y) => x[1] - y[1])[0];
+  return best && best[1] <= 2 ? ` Did you mean “assay ${best[0]}”?` : '';
+}
+
 async function main(): Promise<void> {
   const a = parse(process.argv.slice(2));
   if (a.flags.version === true || a.pos[0] === 'version') { console.log(cliVersion()); return; }
   const cmd = a.pos[0] ?? 'help';
   const json = a.flags.json === true;
+  if (cmd === 'setup') { await runSetup(a.flags, a.pos); return; }
+  if (cmd === 'update') { await runUpdate(a.flags, cliVersion()); return; }
   if (cmd === 'app' && a.flags.help) { await runApp({ flags: a.flags, repo: undefined, open }); return; }
   if (cmd === 'help' || a.flags.help) { console.log(HELP); return; }
   if (cmd === 'case') {
@@ -378,17 +398,20 @@ async function main(): Promise<void> {
     return;
   }
   if (cmd === 'doctor') {
-    console.log(doctor().map(r => `${r.ok === true ? green('✓') : r.ok === false ? red('✗') : yellow('·')} ${r.name.padEnd(14)} ${dim(r.note)}`).join('\n'));
+    const rows = doctor();
+    console.log(rows.map(r => `${r.ok === true ? green('✓') : r.ok === false ? red('✗') : yellow('·')} ${r.name.padEnd(14)} ${dim(r.note)}${r.fix ? `\n${' '.repeat(16)}${bold('fix:')} ${r.fix}` : ''}`).join('\n'));
+    const todo = rows.filter(r => r.ok !== true && r.fix).length;
+    console.log(todo ? `\n${todo} thing${todo === 1 ? '' : 's'} to look at.` : rows.some(r => r.ok === false) ? '\nFix the ✗ rows first.' : '\nAll set.');
     return;
   }
   if (cmd === 'mcp') {
     // From a checkout the server is the sibling package; installed from npm, the assay-mcp command is on the PATH.
     const server = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'mcp', 'dist', 'index.js');
     const how = existsSync(server) ? `node "${server}"` : 'assay-mcp';
-    console.log(`Add the MCP server to Claude Code:\n\n  claude mcp add assay -- ${how}\n\nTools: case_open, case_findings, finding_get, finding_submit, finding_resolve, evidence_replay, brief, timeline, memory, reviewers_plan, reviewer_brief, prove, look, checkup, test, attack, gremlins, try.`);
+    console.log(`Easiest: assay setup (connects every AI tool it finds).\n\nOr add the MCP server to Claude Code by hand:\n\n  claude mcp add assay -- ${how}\n\nTools: case_open, case_findings, finding_get, finding_submit, finding_resolve, evidence_replay, brief, timeline, memory, reviewers_plan, reviewer_brief, prove, look, checkup, test, attack, gremlins, try.`);
     return;
   }
-  throw new Error(`Unknown command "${cmd}". Try: assay help`);
+  throw new Error(`Unknown command "${cmd}".${didYouMean(cmd)} Try: assay help`);
 }
 
 try {

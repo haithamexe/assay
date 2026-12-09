@@ -2,6 +2,18 @@
 
 All notable changes. Back to the [README](README.md). The format follows [Keep a Changelog](https://keepachangelog.com); versions follow [Semantic Versioning](https://semver.org) and each release is a git tag (`v0.1.0`). Before 1.0 anything may still change between minor versions.
 
+## 0.4.0 — 2026-12-09
+
+Made for people who are new to it: connect your AI tool with one command or one click, see whether it is connected, update from inside, and the doctor says what to run.
+
+### Added
+
+- **`assay setup`** ([guide](docs/SETUP.md), D70). Finds Claude Code, Claude Desktop, Cursor, Windsurf, VS Code (Copilot), Codex and Gemini CLI and connects Assay to each: one `assay` entry, every other server kept, the original saved once as `<file>.assay-backup`, the file replaced in one step, a file that is not valid JSON left alone. `assay setup <tool>`, `--list` (read only) and `--undo`. Only on an explicit command or click, never by itself.
+- **Dashboard: Settings → AI tools.** Which tool is connected, or runs an old copy, with Connect, Update and Disconnect buttons, "Connect all", and the last time an agent called Assay and which one (the MCP server now keeps a small call log: tool, client, time and result, never the arguments).
+- **Dashboard: a Get started card** on the Timeline (connect, review a branch, have your agent use it, plus optional tests and app) with the sentence to hand an agent; it goes away when done.
+- **`assay update`** and **Settings → Updates**: ask the npm registry for the newest version, on request only.
+- **`assay doctor`** now checks the AI tools and the browser and prints `fix:` with the command for each row that needs one (Settings shows the same with a Copy button); a mistyped command suggests the right one.
+
 ## 0.3.1 — 2026-12-09
 
 The first release made by the release workflow: pushing the tag tests, builds and publishes `@haithamexe/assay` with npm's trusted publishing (no token stored) and creates the GitHub release. The code is the same as 0.3.0 apart from a test fix.

@@ -35,7 +35,7 @@ Without a terminal tied up: `assay dashboard --background` starts it detached an
 | **Attack** | The runs of `assay attack` against an app that was running: each finding with the request that shows it, which are new, and which the last run found and this one didn't |
 | **Try** | The upgrades `assay try` tried: the package and versions, what breaks first, what only changes, and what the last try of the same package said |
 | **Gremlins** | The runs of the seeded browser that clicks and types through the app, what each found with the steps behind it, and how it compares with the run before |
-| **Settings** | What Assay may run here, what it found on this computer, the theme |
+| **Settings** | The AI tools and whether each is connected, what Assay may run here, what it found on this computer (with the command that fixes a missing piece), updates, the theme |
 
 `Ctrl K` (or `⌘ K`) opens *Jump to…*: pages, commits, and the actions of the open case. Every slice you look at has an address (`#/case?id=…&item=…&tab=…`), so you can bookmark it, and the back button works.
 
@@ -103,6 +103,10 @@ Three tabs, as in the demo, on real data:
 In the **case file**, a finding that matches an entry shows it under the finding: its name (a link to the entry), standard or learned, how often it has been seen in this project and how many were false alarms. Dismissing a finding there counts as a false alarm for those entries.
 
 Changes on this screen change what the free checks report, so the timeline and the next case you open analyse the affected commits again, once. A case you already opened keeps what it found until you open it again. Nothing here can set `allow-run`, and the page can't send a pattern of its own: it can only add a suggestion that came from this project's history.
+
+### Settings, AI tools and Get started
+
+**AI tools** lists Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex and Gemini CLI: *Connected*, *Old copy* (it runs another copy of Assay; Update points it here), *Not connected* or *Not found*, with Connect, Update and Disconnect buttons and "Connect all N found tools". Under the table: when an agent last called Assay and which one. A press writes one `assay` entry into that tool's own settings (a copy of the original is kept; every other server stays; Disconnect removes only that entry) and never happens without a press. **Updates** has a *Check for updates* button, the only thing in the dashboard that reaches the internet, and only when pressed. On the **Timeline**, a *Get started* card (connect, review a branch, have your agent use it, and two optional steps) works out what is done from this computer and goes away when it is; it ends with the sentence to give your agent. [Details →](SETUP.md)
 
 ### Gremlins
 

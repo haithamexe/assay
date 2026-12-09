@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { applyClaims, briefOf, cap, runCheckup, findingById, isAllowed, isOpen, loadCase, lookCase, memory, openCase, proveCase, replayEvidence, resolveFinding, repoRoot, reviewers, runAttack, runTry, runGremlins, describeStep, sessionFromEnv, runTests, saveCase, timeline, verdictOf } from '@assay/core';
+import { recordCall, applyClaims, briefOf, cap, runCheckup, findingById, isAllowed, isOpen, loadCase, lookCase, memory, openCase, proveCase, replayEvidence, resolveFinding, repoRoot, reviewers, runAttack, runTry, runGremlins, describeStep, sessionFromEnv, runTests, saveCase, timeline, verdictOf } from '@assay/core';
 import type { AttackReport, GremlinsReport, TryReport, Case, Checkup, Claim, Finding, LookReport, ProofReport, TestReport } from '@assay/core';
 
 export const INSTRUCTIONS = `assay reviews code changes with evidence, not opinion. Use it after you change code and before you say you are done.
@@ -173,8 +173,28 @@ function detail(f: Finding, c: Case): string {
   return l.join('\n');
 }
 
-export function createServer(version = '0.3.1'): McpServer {
+/** Record each tool call (its name, who called, how long, whether it failed) so the dashboard can show that an AI tool is really using Assay. Never an argument or an answer. */
+function logCalls(server: McpServer): void {
+  const register = server.registerTool.bind(server) as (name: string, config: unknown, cb: (...a: unknown[]) => unknown) => unknown;
+  (server as unknown as { registerTool: typeof register }).registerTool = (name, config, cb) => register(name, config, async (...args: unknown[]) => {
+    const t = Date.now();
+    let ok = true;
+    try {
+      const r = await cb(...args);
+      if ((r as { isError?: boolean } | undefined)?.isError) ok = false;
+      return r;
+    } catch (e) {
+      ok = false;
+      throw e;
+    } finally {
+      recordCall(name, server.server.getClientVersion()?.name, Date.now() - t, ok);
+    }
+  });
+}
+
+export function createServer(version = '0.4.0'): McpServer {
   const server = new McpServer({ name: 'assay', version }, { instructions: INSTRUCTIONS });
+  logCalls(server);
   const repoArg = z.string().optional().describe('The repository folder. Default: the folder this server was started in.');
 
   server.registerTool('case_open', {
