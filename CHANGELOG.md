@@ -2,6 +2,14 @@
 
 All notable changes. Back to the [README](README.md). The format follows [Keep a Changelog](https://keepachangelog.com); versions follow [Semantic Versioning](https://semver.org) and each release is a git tag (`v0.1.0`). Before 1.0 anything may still change between minor versions.
 
+## 0.3.1 — 2026-12-09
+
+The first release made by the release workflow: pushing the tag tests, builds and publishes `@haithamexe/assay` with npm's trusted publishing (no token stored) and creates the GitHub release. The code is the same as 0.3.0.
+
+### Changed
+
+- Version bump only; the package is now published from `.github/workflows/release.yml` instead of by hand ([Releasing](docs/RELEASING.md)).
+
 ## 0.3.0 — 2026-12-08
 
 Kept runs: `assay test`, `assay attack` and `assay try` now keep their runs and compare each with the last one, and the dashboard shows them on four new screens. Also on npm as `@haithamexe/assay`, with `assay app` to open the dashboard in a window of its own.
