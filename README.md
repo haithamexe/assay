@@ -36,13 +36,25 @@ Assay needs **Node 22+ and git**, on **Windows, macOS or Linux**. Nothing else h
 ## Quick start
 
 ```bash
+npm install -g @haithamexe/assay
+```
+
+That gives you the `assay` command, `assay-mcp` (the MCP server), the dashboard and the desktop app, with no repository to clone. Then, inside any git repository:
+
+```bash
+assay case
+```
+
+To work from a clone instead (to change Assay, or to try what is not released):
+
+```bash
 git clone https://github.com/haithamexe/assay.git
 cd assay
 npm install
 npm run build
 ```
 
-Then, inside any git repository (here with the CLI called by its path; [make it a command](docs/GETTING-STARTED.md#make-it-a-command)):
+Then, inside any git repository (here with the CLI called by its path; [make it a command](docs/GETTING-STARTED.md#make-it-a-command), or install it as above):
 
 ```bash
 node /path/to/assay/packages/cli/dist/index.js case
@@ -75,6 +87,10 @@ node /path/to/assay/packages/cli/dist/index.js dashboard --open
 ![The timeline: what the free checks found on each commit, and a way to pick the commits a case is about](docs/images/dashboard-timeline.png)
 
 It shows the timeline, the case file (the verdict, the findings most important first, the lines, the evidence with a *Reproduce* button, before and after), the reviewers and their scoreboard, memory, the kept runs of checkups, tests, attacks, upgrade tries and gremlins, and the settings. It listens on `127.0.0.1` only, behind a key that only that run knows, and it cannot switch on running your code: that stays a terminal command. No repository at hand? `npm run dashboard:demo` opens one on a sample project. [The dashboard guide →](docs/DASHBOARD.md)
+
+## The app
+
+`assay app` opens the dashboard in a window of its own, with its own icon, a Start menu / Dock entry, and it can open when you sign in (minimised, on your taskbar). Close the window and the dashboard it started stops with it. The first time it downloads Electron (about 100 MB, once) into `~/.assay/app`; `assay app --no-startup` turns sign-in off and `assay app --remove` takes the app away. [The app guide →](docs/APP.md)
 
 ## Memory
 

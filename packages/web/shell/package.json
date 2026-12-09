@@ -1,0 +1,8 @@
+{
+  "name": "assay",
+  "productName": "Assay",
+  "private": true,
+  "description": "The Assay app: the dashboard in a window of its own. Assay runs it with the Electron it installs in ~/.assay/app.",
+  "type": "module",
+  "main": "main.js"
+}

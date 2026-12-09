@@ -2,6 +2,17 @@
 
 All notable changes. Back to the [README](README.md). The format follows [Keep a Changelog](https://keepachangelog.com); versions follow [Semantic Versioning](https://semver.org) and each release is a git tag (`v0.1.0`). Before 1.0 anything may still change between minor versions.
 
+## Unreleased
+
+On npm and on your desktop: `npm install -g @haithamexe/assay`, and `assay app` opens the dashboard in a window of its own that can open when you sign in.
+
+### Added
+
+- **Published to npm as `@haithamexe/assay`.** One package: the `assay` command, `assay-mcp`, the dashboard and the app's window, with the core bundled inside. `npm run release` builds `release/`, `npm run smoke` installs the packed tarball into a temporary prefix and runs it, and `.github/workflows/release.yml` publishes a tag with trusted publishing (no token stored). [Releasing](docs/RELEASING.md).
+- **`assay app`: the dashboard in a window of its own** ([guide](docs/APP.md), D69). Electron is pinned and installed once into `~/.assay/app` the first time, the program is named and iconed Assay (`assay.exe`, `assay.app`), with a Start menu or launcher entry and an entry that opens it minimised when you sign in (`--startup`, `--no-startup`, `--remove`). Closing the window stops the dashboard the app started. The window loads only the dashboard's own loopback address, sandboxed, with the clipboard as its only permission.
+- **`assay dashboard --background` and `--stop`:** the dashboard detached from the terminal, reused while it runs, its address kept in `~/.assay/dashboard.json` (mode 0600).
+- **`assay --version`**, and `assay mcp` prints `assay-mcp` as the command when Assay is installed from npm.
+
 ## 0.3.0 — 2026-12-08
 
 Kept runs: `assay test`, `assay attack` and `assay try` now keep their runs and compare each with the last one, and the dashboard shows them on four new screens.

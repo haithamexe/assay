@@ -20,6 +20,8 @@ No repository to hand? `npm run dashboard:demo` (from the Assay folder) starts i
 
 One dashboard shows one repository. Start another on another port for another repository.
 
+Without a terminal tied up: `assay dashboard --background` starts it detached and prints the address (a second call reuses it, `assay dashboard --stop` stops it). Or use [the desktop app](APP.md), which is this dashboard in a window.
+
 ## The screens
 
 | Screen | What it is for |

@@ -127,6 +127,9 @@ A name filter or a file is an argument, never a command: vitest, jest, pytest an
 | Command | |
 |---|---|
 | `assay dashboard` | Starts the [dashboard](DASHBOARD.md) for this repository and prints its address. It answers on `127.0.0.1` only, behind a key that only this run knows. `Ctrl+C` stops it |
+| `assay dashboard --background` | Starts it detached (no terminal stays busy), prints the address, and reuses one that is already running for the same repository. `assay dashboard --stop` stops it. The address is kept in `~/.assay/dashboard.json` (readable by you only) |
+| `assay app` | Opens the dashboard in [its own window](APP.md). Flags: `--repo <dir>`, `--startup` / `--no-startup` (open when you sign in), `--stop`, `--remove`, `--browser` (just open it in the browser), `--help`. The first run downloads Electron (about 100 MB, once) into `~/.assay/app` |
+| `assay --version` | Prints the version |
 | `--port <n>` | A fixed port. Without one, a free port is picked |
 | `--open` | Open the address in your browser |
 | `--repo <dir>` | A repository other than the current folder |

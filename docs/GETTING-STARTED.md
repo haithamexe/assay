@@ -16,6 +16,17 @@ No account, no API key, no network.
 
 ## Install
 
+From npm (no clone needed):
+
+```bash
+npm install -g @haithamexe/assay
+assay doctor
+```
+
+That is the `assay` command and `assay-mcp`. The rest of this page, from "Make it a command" down, is for working from a clone: skip it if you installed from npm.
+
+From a clone:
+
 ```bash
 git clone https://github.com/haithamexe/assay.git
 cd assay
@@ -27,7 +38,7 @@ npm run build
 
 ### Make it a command
 
-Assay is not published to npm. The command is a file, `packages/cli/dist/index.js`. The easiest way to type `assay` is a function in your shell profile.
+Installed from npm you already have the command. From a clone, the command is a file, `packages/cli/dist/index.js`. The easiest way to type `assay` is a function in your shell profile.
 
 PowerShell (`notepad $PROFILE`):
 

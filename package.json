@@ -20,7 +20,10 @@
     "samples": "npm run build && node scripts/samples.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "dashboard:demo": "npm run build && node scripts/demo-dashboard.mjs",
-    "check:public": "node scripts/check-public.mjs"
+    "check:public": "node scripts/check-public.mjs",
+    "release": "npm run build && node scripts/release.mjs",
+    "smoke": "node scripts/smoke-package.mjs",
+    "check:electron": "node scripts/check-electron.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

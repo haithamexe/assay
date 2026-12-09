@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assayPath, briefOf, checkupFails, listCheckups, runCheckup, detectCommand, doctor, findBrowser, findingById, GitError, listCases, loadCase, lookCase, openCase, proveCase, replayEvidence, repoRoot, repoSettings, reportHTML, resolveFinding, runAttack, attackFails, runTry, tryFails, runGremlins, replayGremlins, listGremlinRuns, loadGremlinRun, gremlinsFail, sessionFromEnv, runTests, setRepoSettings, timeline, verdictOf, writeFileAtomic } from '@assay/core';
-import { startDashboard } from '@assay/web';
+import { startDashboard, ensureDashboard, stopDashboard } from '@assay/web';
+import { runApp } from './app.js';
 import type { Case, CheckupCheck, Finding } from '@assay/core';
 import { attackText, tryText, gremlinsText, gremlinsListText, replayText, bold, caseText, checkupText, dim, findingText, green, lookText, proofText, red, testText, timelineText, yellow } from './format.js';
 import { runMemory } from './memory.js';
@@ -47,7 +49,8 @@ const HELP = `${bold('assay')}  evidence-first code review
   assay look [range]          open the pages in a real browser at base and head: measure, probe, before and after
   assay replay <evidence>     run a check again from scratch and say if it reproduces
   assay report [range]        write a one-file HTML case file (--open to view it)
-  assay dashboard             the timeline, case file and proof in your browser (--port <n> --open)
+  assay dashboard             the timeline, case file and proof in your browser (--port <n> --open; --background keeps it running, --stop ends it)
+  assay app                   Assay in a window of its own, opening when you sign in (assay app --help)
   assay resolve <finding> dismissed|intended|reopen
   assay calibrate             plant known bugs, score the free checks and each reviewer, leave out the ones that don't earn their tokens (assay calibrate help)
   assay reviewers             who is worth their tokens for this case: the panel plan, a reviewer's brief (assay reviewers help)
@@ -114,10 +117,17 @@ function open(file: string): void {
   try { spawn(cmd, args, { stdio: 'ignore', detached: true, windowsHide: true }).unref(); } catch { /* the path is printed anyway */ }
 }
 
+/** This Assay's version: the package.json beside dist (the CLI's own in a checkout, the installed package's when installed from npm). */
+function cliVersion(): string {
+  try { return (JSON.parse(readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8')) as { version?: string }).version ?? '0.0.0'; } catch { return '0.0.0'; }
+}
+
 async function main(): Promise<void> {
   const a = parse(process.argv.slice(2));
+  if (a.flags.version === true || a.pos[0] === 'version') { console.log(cliVersion()); return; }
   const cmd = a.pos[0] ?? 'help';
   const json = a.flags.json === true;
+  if (cmd === 'app' && a.flags.help) { await runApp({ flags: a.flags, repo: undefined, open }); return; }
   if (cmd === 'help' || a.flags.help) { console.log(HELP); return; }
   if (cmd === 'case') {
     const c = load(a);
@@ -301,8 +311,21 @@ async function main(): Promise<void> {
     if ((gate === 'blocked' && v.tone === 'blocked') || (gate === 'mergeable' && v.tone !== 'clear')) process.exitCode = 2;
     return;
   }
+  if (cmd === 'app') { await runApp({ flags: a.flags, repo: str(a, 'repo'), open }); return; }
   if (cmd === 'dashboard') {
+    if (a.flags.stop) {
+      console.log(await stopDashboard() ? 'The background dashboard is stopped.' : dim('No background dashboard is running.'));
+      return;
+    }
     const root = repoRoot(str(a, 'repo') ?? process.cwd());
+    if (a.flags.background) {
+      const b = await ensureDashboard(root, 'cli');
+      console.log(`${bold('assay dashboard')}  ${dim(b.repo)}\n`);
+      console.log(`  ${b.url}\n`);
+      console.log(dim(`${b.reused ? 'It was already running.' : 'Running in the background.'}${b.replaced ? ` It replaced the one for ${b.replaced.repo}.` : ''} assay dashboard --stop ends it.`));
+      if (a.flags.open) open(b.url);
+      return;
+    }
     const d = await startDashboard({ repo: root, port: num(a, 'port') });
     console.log(`${bold('assay dashboard')}  ${dim(root)}\n`);
     console.log(`  ${d.url}\n`);
@@ -359,8 +382,10 @@ async function main(): Promise<void> {
     return;
   }
   if (cmd === 'mcp') {
+    // From a checkout the server is the sibling package; installed from npm, the assay-mcp command is on the PATH.
     const server = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'mcp', 'dist', 'index.js');
-    console.log(`Add the MCP server to Claude Code:\n\n  claude mcp add assay -- node "${server}"\n\nTools: case_open, case_findings, finding_get, finding_submit, finding_resolve, evidence_replay, brief, timeline, memory, reviewers_plan, reviewer_brief, prove, look, checkup, test, attack, gremlins, try.`);
+    const how = existsSync(server) ? `node "${server}"` : 'assay-mcp';
+    console.log(`Add the MCP server to Claude Code:\n\n  claude mcp add assay -- ${how}\n\nTools: case_open, case_findings, finding_get, finding_submit, finding_resolve, evidence_replay, brief, timeline, memory, reviewers_plan, reviewer_brief, prove, look, checkup, test, attack, gremlins, try.`);
     return;
   }
   throw new Error(`Unknown command "${cmd}". Try: assay help`);

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assetsDir, memory, repoName, repoRoot } from '@assay/core';
 import { Binary, handleApi, HttpError, type Ctx } from './api.js';
+import { markSvg } from './icons.js';
 import { Jobs } from './jobs.js';
 import { COOKIE, CSP, cookieOf, hostOk, newToken, originOk, safeEqual } from './security.js';
 
@@ -35,18 +36,10 @@ function version(): string {
   try { return (JSON.parse(fs.readFileSync(path.resolve(here, '..', 'package.json'), 'utf8')) as { version?: string }).version ?? '0.0.0'; } catch { return '0.0.0'; }
 }
 
-/** The mark from the demo, as a tab icon. Drawn from the same grid of squares. */
-function favicon(): string {
-  const grid = '...xxxxx....|..x.....x...|.x.sss...x..|.xsssss..x..|.x.sss...x..|.x.......x..|..x.....xx..|...xxxxx.xx.|.........xxx|..........xx'.split('|');
-  let rects = '';
-  grid.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c === 's' ? '#e2e941' : '#733bde'}"/>`; }));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" shape-rendering="crispEdges">${rects}</svg>`;
-}
-
 /** What a path is served from. Only these names: nothing in the URL is ever joined to a path without being matched first. */
 function asset(pathname: string): { body: Buffer; type: string } | null {
   if (pathname === '/' || pathname === '/index.html') { const b = read(path.join(publicDir, 'index.html')); return b && { body: b, type: 'text/html; charset=utf-8' }; }
-  if (pathname === '/favicon.svg') return { body: Buffer.from(favicon()), type: 'image/svg+xml' };
+  if (pathname === '/favicon.svg') return { body: Buffer.from(markSvg()), type: 'image/svg+xml' };
   if (pathname === '/css/dashboard.css') { const b = read(path.join(publicDir, 'dashboard.css')); return b && { body: b, type: 'text/css; charset=utf-8' }; }
   if (pathname === '/css/base.css') {
     // The shared stylesheet, with its fonts pointed at this server instead of embedded, because the page may only load from here.
