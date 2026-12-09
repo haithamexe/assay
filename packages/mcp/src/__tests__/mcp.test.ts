@@ -234,7 +234,8 @@ test('the reviewer panel: plan and cost first, a blind brief per reviewer, a don
   assert.match(brief.text, /REVIEWER BRIEF · Security/);
   assert.match(brief.text, /── src\/view\.tsx/);
   assert.ok(!brief.text.includes('QWERTYUIOP123456'), 'a secret is never in a brief');
-  assert.equal(brief.data.round, 1);
+  assert.match(brief.text, /THE CHANGE \(page 1 of \d+;/, 'the page count is in the text');
+  assert.deepEqual(brief.data, {}, 'the brief is only text: a client that prefers a structured part must not be handed an empty one');
   const early = await call('reviewer_brief', { case: caseId, lens: 'Security', round: 2 });
   assert.equal(early.isError, true);
   assert.match(early.text, /every reviewer has reported/);
@@ -245,6 +246,11 @@ test('the reviewer panel: plan and cost first, a blind brief per reviewer, a don
   assert.equal(nobody.isError, true);
 
   assert.equal((await call('finding_submit', { case: caseId, reviewer: 'Security' })).isError, true, 'nothing to submit');
+  const unbriefed = (plan.data.run as string[]).find(l => l !== 'Security' && l !== 'Scope');
+  assert.ok(unbriefed, 'the plan runs more than one reviewer');
+  const blind = await call('finding_submit', { case: caseId, reviewer: unbriefed as string, done: true });
+  assert.equal(blind.isError, true, 'a reviewer that never fetched its brief cannot say it found nothing');
+  assert.match(blind.text, /has not been briefed yet/);
   const done = await call('finding_submit', { case: caseId, reviewer: 'Security', done: true, tokens: 2400 });
   assert.equal(done.isError, false);
   assert.match(done.text, /Marked done/);
@@ -293,6 +299,7 @@ test('brief is the short list', async () => {
 });
 
 test('finding_submit: a claim with a location is gated in, one without is dropped, proof can’t be claimed', async () => {
+  assert.equal((await call('reviewer_brief', { case: caseId, lens: 'Security' })).isError, false, 'a reviewer reads its brief before it reports');
   const r = await call('finding_submit', {
     case: caseId, reviewer: 'Security',
     claims: [

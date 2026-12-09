@@ -174,6 +174,16 @@ export function markBriefed(c: Case, name: string, round: 1 | 2): void {
   saveCase(c);
 }
 
+/** True when a planned reviewer is reporting in round 1 without ever having fetched its brief: its "found nothing" would be a review of nothing. */
+export function notBriefed(c: Case, name: string, round: 1 | 2): boolean {
+  const p = c.panel;
+  if (!p || round !== 1) return false;
+  const pass = passOf(p, name);
+  if (pass) return !!pass.run && pass.state === 'planned';
+  const r = reviewerOf(p, name);
+  return !!r && r.run && r.state === 'planned';
+}
+
 /** What came back from a reviewer, counted by what the gate did with it. A reviewer that says it is done is done even with nothing to report. */
 export function recordSubmission(c: Case, name: string, result: GateResult, o: { round: 1 | 2; done: boolean; tokens?: number; claims: number; disputes: Array<{ finding: string; reason: string }> }): void {
   const p = c.panel;

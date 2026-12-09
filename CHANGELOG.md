@@ -2,6 +2,13 @@
 
 All notable changes. Back to the [README](README.md). The format follows [Keep a Changelog](https://keepachangelog.com); versions follow [Semantic Versioning](https://semver.org) and each release is a git tag (`v0.1.0`). Before 1.0 anything may still change between minor versions.
 
+## 0.4.1 — 2026-12-09
+
+A fix for the reviewer panel: reviewers could be handed an empty brief.
+
+- **Fixed: reviewers could be handed an empty brief.** `reviewer_brief` returned the brief as text plus a structured copy holding only `{pages, page, round}`. An AI client that shows the structured part instead of the text gave each sub-agent no lens and no slice, and the panel "found nothing". It now returns the text alone (the page count is in it).
+- **A reviewer can't report before it has fetched its brief.** `finding_submit` refuses a planned reviewer that never called `reviewer_brief`, so "done, no claims" can't pass for a review.
+
 ## 0.4.0 — 2026-12-09
 
 Made for people who are new to it: connect your AI tool with one command or one click, see whether it is connected, update from inside, and the doctor says what to run.

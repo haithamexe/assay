@@ -192,7 +192,7 @@ function logCalls(server: McpServer): void {
   });
 }
 
-export function createServer(version = '0.4.0'): McpServer {
+export function createServer(version = '0.4.1'): McpServer {
   const server = new McpServer({ name: 'assay', version }, { instructions: INSTRUCTIONS });
   logCalls(server);
   const repoArg = z.string().optional().describe('The repository folder. Default: the folder this server was started in.');
@@ -294,6 +294,7 @@ export function createServer(version = '0.4.0'): McpServer {
     try {
       const c = getCase(id);
       if (!claims?.length && !done && !disputes?.length) return fail('Nothing to submit: give claims, or done: true to say you found nothing.');
+      if (reviewers.notBriefed(c, reviewer, round ?? 1)) return fail(`${reviewer} has not been briefed yet, so a report now would be a review of nothing. Call reviewer_brief with case "${c.id}" and lens "${reviewer}", read it, then report.`);
       const incoming: Claim[] = (claims ?? []).map(x => ({ ...x, source: `reviewer:${reviewer}`, evidence: x.evidence?.map(e => ({ kind: e.kind, source: `reviewer:${reviewer}`, what: e.what })) }));
       const r = applyClaims(c.repo, c, incoming);
       saveCase(c);
@@ -341,7 +342,10 @@ export function createServer(version = '0.4.0'): McpServer {
     try {
       const c = getCase(id);
       const b = reviewers.reviewerBrief(c, lens, { round, page });
-      return { content: [{ type: 'text' as const, text: cap(b.text, 16000, 'Ask for the next page.') }], structuredContent: { pages: b.pages, page: b.page, round: b.round } };
+      // The brief is the answer, so it is the only thing returned. It used to carry a second, structured copy of just
+      // {pages, page, round}; a client that shows the structured part instead of the text handed reviewers an empty brief.
+      // The page number, the page count and the round are already in the text ("page 1 of 6", "REVIEWER BRIEF" / "CROSS-EXAMINATION").
+      return { content: [{ type: 'text' as const, text: cap(b.text, 16000, 'Ask for the next page.') }] };
     } catch (e) { return fail((e as Error).message); }
   });
 
