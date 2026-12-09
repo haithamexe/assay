@@ -145,7 +145,10 @@ Reading a diff runs nothing. Running tests, a dev server or a browser happens on
 
 ## Status
 
-Built and tested (273 tests, including real `npm test` runs and a real browser):
+Built, released and on npm (299 tests, including real `npm test` runs, a real browser and the packed package installed and run). Version 0.3.1:
+
+- **install**: `npm install -g @haithamexe/assay` (the `assay` command, `assay-mcp`, the dashboard and the app), published by a GitHub Actions workflow with provenance
+- **the app**: `assay app` opens the dashboard in a window of its own, with a Start menu or Dock entry, and it can open when you sign in
 
 - the engine, CLI, MCP server and one-file HTML report
 - proof: tests at base and head, the revert test, mutation, with caching and a time budget
@@ -160,7 +163,7 @@ Built and tested (273 tests, including real `npm test` runs and a real browser):
 - `assay attack`: a security pass on your running app, reads by default, writes behind their own yes
 - `assay test`: the project's tests once, each failure with its file and line, coverage, in a clean copy or (allowed separately) your own folder
 
-Not built yet: nothing is queued; the known limits are in the charter. [The roadmap and the decisions behind it →](docs/PROJECT.md)
+Nothing is queued: the plan is built and released, and the known limits are in the charter. [The roadmap and the decisions behind it →](docs/PROJECT.md)
 
 The `demo/` folder has the clickable demo the dashboard was built from (sample data, nothing in it was measured) and two real sample reports.
 
@@ -172,6 +175,7 @@ The `demo/` folder has the clickable demo the dashboard was built from (sample d
 | [Usage](docs/USAGE.md) | Every command and flag, exit codes, ranges, where state is kept |
 | [Project mode](docs/PROJECT-MODE.md) | `assay checkup`: the project as it is, what is new, the inputs, the JSON contract |
 | [Dashboard](docs/DASHBOARD.md) | The screens, what each button does, how it is kept safe |
+| [The app](docs/APP.md) | The dashboard in a window of its own: Start menu, opens at sign-in, closes with the window |
 | [Calibration](docs/CALIBRATION.md) | Planting known bugs, the scoreboard, leaving out a reviewer that earns nothing |
 | [Reviewers](docs/REVIEWERS.md) | The panel, what it costs, blind briefs, cross-examination, the Stop hook |
 | [Memory](docs/MEMORY.md) | Standards packs, mistakes and their stats, what expires, learning from your history |
@@ -183,9 +187,10 @@ The `demo/` folder has the clickable demo the dashboard was built from (sample d
 | [Design](DESIGN.md) | The design system and the rules every screen follows |
 | [Security](SECURITY.md) | What runs, what can't, how to report a problem |
 | [Contributing](CONTRIBUTING.md) | Build, test, add a check, the calibration rule |
+| [Releasing](docs/RELEASING.md) | Publishing to npm: the release folder, the smoke test, the workflow |
 | [Charter](docs/PROJECT.md) | Principles, phases, decisions (the living plan) |
 | [Changelog](CHANGELOG.md) | |
 
 ## About
 
-Assay (the working name: an assay tests the purity of metal) is an open-source project in early development, under the [MIT license](LICENSE). The look is the "Arcade, window on the desk" design system; its tokens live in this repository ([`demo/src/style.css`](demo/src/style.css)). The fonts (Geist, Geist Mono, Silkscreen) are under the SIL Open Font License, with their licences in [`packages/core/assets/fonts`](packages/core/assets/fonts).
+Assay (the working name: an assay tests the purity of metal) is an open-source project under the [MIT license](LICENSE), released as [`@haithamexe/assay` on npm](https://www.npmjs.com/package/@haithamexe/assay) (before 1.0 anything may still change between minor versions). The look is the "Arcade, window on the desk" design system; its tokens live in this repository ([`demo/src/style.css`](demo/src/style.css)). The fonts (Geist, Geist Mono, Silkscreen) are under the SIL Open Font License, with their licences in [`packages/core/assets/fonts`](packages/core/assets/fonts).

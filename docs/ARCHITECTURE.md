@@ -193,6 +193,9 @@ packages/web/src/
   security.ts     the key, the cookie, the Host and Origin checks, the content security policy
   api.ts          every request the page can make, and the case as the page needs it (verdict, a state per finding, the order)
   jobs.ts         a queue that runs one job at a time, keeps what it said, and can stop it
+  background.ts   the dashboard detached from the terminal (`dashboard --background`), its address in ~/.assay/dashboard.json
+  app.ts          `assay app`: the Electron window, its install into ~/.assay/app, the sign-in and Start menu entries (appshell.ts, shortcuts.ts, icons.ts, shellrules.ts)
+packages/web/shell/  the window's main process: loads only the dashboard's own loopback address, sandboxed
 packages/web/public/
   index.html      the shell: sidebar, main, two dialogs. No inline script or style
   dashboard.css   what the dashboard adds to the shared stylesheet (served from core/assets)
@@ -225,7 +228,7 @@ job:    own(case) ─▶ proveCase(case, {signal, onProgress}) ─▶ {report, c
 
 ## Tests
 
-205 tests across the four packages, run with `npm test` (it builds first):
+About 300 tests across the four packages, run with `npm test` (it builds first):
 
 - the diff parser, the tier function, risk, masking, and the checks, on fixture repositories built with the real `git` in the OS temp folder
 - `calibration.test.ts`: one test per false positive found by running Assay on real repositories

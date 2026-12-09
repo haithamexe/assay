@@ -34,7 +34,7 @@ npm install
 npm run build
 ```
 
-`npm test` builds and runs all 61 tests. It also needs a browser for the browser tests, and skips those, loudly, if there is none.
+`npm test` builds and runs all the tests. It also needs a browser for the browser tests, and skips those, loudly, if there is none.
 
 ### Make it a command
 
